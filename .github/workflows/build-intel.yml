@@ -1,0 +1,74 @@
+name: Build IPA (Intel Mac)
+
+on:
+  push:
+    branches: [ "**" ]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: intel-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build IPA on Intel macOS
+    runs-on: macos-26-intel
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Xcode
+        uses: maxim-lobanov/setup-xcode@v1.6.0
+        with:
+          xcode-version: latest-stable
+
+      - name: Show toolchain
+        run: |
+          uname -m
+          sw_vers
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project-intel.yml
+
+      - name: Compile Project Archive
+        run: |
+          set -o pipefail
+          xcodebuild clean archive \
+            -project StikDebugIntel.xcodeproj \
+            -scheme StikDebug \
+            -configuration Debug \
+            -archivePath build/StikDebug.xcarchive \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            SWIFT_OPTIMIZATION_LEVEL="-Onone" \
+            IPHONEOS_DEPLOYMENT_TARGET=17.4 2>&1 | tee build.log | grep -E "error:|warning: .*WireGuard|\*\* (ARCHIVE|BUILD)" || true
+          test -d build/StikDebug.xcarchive/Products/Applications/StikDebug.app
+
+      - name: Package .app into .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/StikDebug.xcarchive/Products/Applications/StikDebug.app Payload/
+          zip -qr "StikDebug-intel-${GITHUB_SHA::7}.ipa" Payload
+          rm -rf Payload
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: build.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StikDebug-intel-ipa
+          path: StikDebug-intel-*.ipa

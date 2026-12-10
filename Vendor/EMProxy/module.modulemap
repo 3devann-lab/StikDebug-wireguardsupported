@@ -1,0 +1,4 @@
+module EMProxy [system] {
+  header "em_proxy.h"
+  export *
+}

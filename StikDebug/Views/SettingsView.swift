@@ -20,6 +20,7 @@ struct SettingsView: View {
     @AppStorage(UserDefaults.Keys.targetDeviceIP) private var targetDeviceIP = DeviceConnectionContext.defaultTargetIPAddress
     @AppStorage("TunnelRemotePairingPort") private var remotePairingPortOverride = ""
     @AppStorage(UserDefaults.Keys.mallocDebug) private var mallocDebug = false
+    @AppStorage(UserDefaults.Keys.builtInWireGuardServer) private var builtInWireGuardServer = true
 
     private enum ConnectionField: Hashable {
         case address
@@ -152,6 +153,26 @@ struct SettingsView: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
+                }
+
+                Section {
+                    Toggle(isOn: $builtInWireGuardServer) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Built-in WireGuard Server")
+                            Text("Answers the Loopback tunnel in WireGuard so connections to 10.7.0.1 come back to this device.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .onChange(of: builtInWireGuardServer) { _, _ in
+                        WireGuardServer.shared.settingDidChange()
+                    }
+                    Button {
+                        isShowingLoopbackVPNSetup = true
+                    } label: {
+                        Label("Set Up WireGuard Loopback", systemImage: "lock.shield")
+                    }
+                } header: {
+                    Text("Loopback VPN")
                 }
 
                 Section("Debugging") {
@@ -423,26 +444,44 @@ private struct KeyboardTapDismissal: UIViewRepresentable {
 struct LoopbackVPNSetupView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @State private var isSharingConfig = false
 
-    private let appStoreURL = URL(string: "https://apps.apple.com/app/sing-box-mt/id6785326793")!
-    private let profileURL = URL(string: "sing-box://import-remote-profile?url=https://raw.githubusercontent.com/CelloSerenity/sing-box-MT-loopback/refs/heads/main/local.json#Loopback")!
+    private let singBoxStoreURL = URL(string: "https://apps.apple.com/app/sing-box-mt/id6785326793")!
+    private let singBoxProfileURL = URL(string: "sing-box://import-remote-profile?url=https://raw.githubusercontent.com/CelloSerenity/sing-box-MT-loopback/refs/heads/main/local.json#Loopback")!
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    Link(destination: appStoreURL) {
+                    Link(destination: WireGuardServer.appStoreURL) {
+                        Label("Download WireGuard", systemImage: "arrow.down.app")
+                    }
+                    Button {
+                        isSharingConfig = WireGuardServer.configFileURL() != nil
+                    } label: {
+                        Label("Share Loopback.conf", systemImage: "square.and.arrow.up")
+                    }
+                } header: {
+                    Text("WireGuard")
+                } footer: {
+                    Text("Share Loopback.conf to WireGuard once and allow the VPN configuration. Turn on Loopback in WireGuard, then return to StikDebug. StikDebug answers the tunnel itself while it runs; SideStore and SideInstaller use the same tunnel. WireGuard needs Wi-Fi and stops in Airplane Mode.")
+                }
+
+                Section {
+                    Link(destination: singBoxStoreURL) {
                         Label("Download sing-box MT", systemImage: "arrow.down.app")
                     }
                     Button {
-                        openURL(profileURL) { accepted in
-                            if !accepted { openURL(appStoreURL) }
+                        openURL(singBoxProfileURL) { accepted in
+                            if !accepted { openURL(singBoxStoreURL) }
                         }
                     } label: {
                         Label("Import Loopback Profile", systemImage: "square.and.arrow.down")
                     }
+                } header: {
+                    Text("sing-box MT")
                 } footer: {
-                    Text("Import the profile once. In sing-box MT, select Loopback and tap Play, then return to StikDebug.")
+                    Text("Still works where installed. In sing-box MT, select Loopback and tap Play, then return to StikDebug.")
                 }
             }
             .navigationTitle("Loopback VPN Setup")
@@ -452,6 +491,21 @@ struct LoopbackVPNSetupView: View {
                     Button("Done") { dismiss() }
                 }
             }
+            .sheet(isPresented: $isSharingConfig) {
+                if let url = WireGuardServer.configFileURL() {
+                    LoopbackConfigShareSheet(url: url)
+                }
+            }
         }
     }
+}
+
+struct LoopbackConfigShareSheet: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }

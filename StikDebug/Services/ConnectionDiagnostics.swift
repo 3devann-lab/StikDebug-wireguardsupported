@@ -6,6 +6,7 @@ struct ConnectionDiagnosis: Equatable {
     enum Problem {
         case pairingFile, invalidAddress, pairingRejected, deviceLocked, developerMode
         case developerService, cellular, networkUnavailable, noVPN, vpnUnresponsive, serviceUnreachable, connectionRefused, unknown
+        case wireGuardNeedsWiFi, wireGuardServerOff
     }
 
     let problem: Problem
@@ -26,6 +27,8 @@ struct ConnectionDiagnosis: Equatable {
         case .serviceUnreachable: return String(localized: "Device isn’t reachable")
         case .connectionRefused: return String(localized: "Connection refused")
         case .unknown: return String(localized: "Couldn’t connect to the device")
+        case .wireGuardNeedsWiFi: return String(localized: "Join Wi-Fi")
+        case .wireGuardServerOff: return String(localized: "WireGuard server isn’t answering")
         }
     }
 
@@ -37,7 +40,8 @@ struct ConnectionDiagnosis: Equatable {
         case .developerMode: return "hammer.fill"
         case .developerService: return "externaldrive.badge.exclamationmark"
         case .cellular, .networkUnavailable: return "airplane"
-        case .noVPN, .vpnUnresponsive: return "shield.slash"
+        case .wireGuardNeedsWiFi: return "wifi.exclamationmark"
+        case .noVPN, .vpnUnresponsive, .wireGuardServerOff: return "shield.slash"
         case .serviceUnreachable, .connectionRefused: return "antenna.radiowaves.left.and.right.slash"
         case .unknown: return "exclamationmark.triangle"
         }
@@ -45,7 +49,7 @@ struct ConnectionDiagnosis: Equatable {
 
     var hasSimpleError: Bool { problem != .unknown }
 
-    var canConnectVPN: Bool { isLocal && (problem == .noVPN || problem == .vpnUnresponsive) }
+    var canConnectVPN: Bool { isLocal && (problem == .noVPN || problem == .vpnUnresponsive || problem == .wireGuardServerOff) }
 
     var detectedSummary: String? {
         switch problem {
@@ -77,12 +81,16 @@ struct ConnectionDiagnosis: Equatable {
         case .networkUnavailable:
             return String(localized: "Disable Airplane Mode by swiping down from the top-right corner of your screen and tapping the airplane icon, then return here.")
         case .noVPN:
-            return String(localized: "In sing-box MT, select Loopback and tap Play, then return here.")
+            return String(localized: "Turn on Loopback in WireGuard (or in sing-box MT), then return here.")
         case .vpnUnresponsive:
-            return String(localized: "Check that the Loopback profile is selected and running in sing-box MT, then return here.")
+            return String(localized: "Check that Loopback is on in WireGuard (or selected and running in sing-box MT), then return here.")
+        case .wireGuardNeedsWiFi:
+            return String(localized: "WireGuard’s Loopback tunnel pauses without Wi-Fi. Join a Wi-Fi network and keep Airplane Mode off, then return here.")
+        case .wireGuardServerOff:
+            return String(localized: "Turn on Built-in WireGuard Server in Settings. If SideStore or SideInstaller was answering the tunnel, open it or force-quit it so StikDebug can take over.")
         case .serviceUnreachable:
             return isLocal
-                ? String(localized: "The device’s pairing service isn’t reachable. Check Remote Pairing Port in Settings. If it still fails, restart the device and start the Loopback profile in sing-box MT again.")
+                ? String(localized: "The device’s pairing service isn’t reachable. Check Remote Pairing Port in Settings. If it still fails, restart the device and turn the Loopback VPN off and on again.")
                 : String(localized: "Check Target Device IP and Remote Pairing Port in Settings, and make sure the target device is reachable on your network.")
         case .connectionRefused:
             return String(localized: "Restart the target device, then try again.")
@@ -122,7 +130,16 @@ enum ConnectionDiagnostics {
         let reachable = port.map { testService(targetIP: target, port: $0) }
         let hasVPN = isLocal ? hasActiveTunnel() : nil
         let loopback = hasVPN == true && reachable != true ? testLoopback(targetIP: target) : nil
-        return assessment(isLocal: isLocal, cellular: usesCellular, hasVPN: hasVPN, loopback: loopback, reachable: reachable, networkUnavailable: conditions.map { !$0.wifi && !$0.cellular } ?? false)
+        let base = assessment(isLocal: isLocal, cellular: usesCellular, hasVPN: hasVPN, loopback: loopback, reachable: reachable, networkUnavailable: conditions.map { !$0.wifi && !$0.cellular } ?? false)
+        guard isLocal, WireGuardServer.isWireGuardTunnelUp() else { return base }
+        switch base.problem {
+        case .cellular, .networkUnavailable:
+            return ConnectionDiagnosis(problem: .wireGuardNeedsWiFi, isLocal: isLocal)
+        case .vpnUnresponsive where WireGuardServer.shared.currentState() != .running:
+            return ConnectionDiagnosis(problem: .wireGuardServerOff, isLocal: isLocal)
+        default:
+            return base
+        }
     }
 
     static func knownProblem(_ error: NSError) -> ConnectionDiagnosis.Problem? {
@@ -204,7 +221,6 @@ enum ConnectionDiagnostics {
     }
 
     private static func testLoopback(targetIP: String) -> Bool {
-        // The sing-box loopback route redirects TCP to the connection's source address.
         guard let listener = try? NWListener(using: .tcp) else { return false }
         let queue = DispatchQueue(label: "com.stik.connectionLoopbackCheck")
         let completion = DispatchSemaphore(value: 0)

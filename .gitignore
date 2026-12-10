@@ -95,3 +95,6 @@ iOSInjectionProject/
 .DS_Store
 .vscode/settings.json
 .vscode 
+
+# Intel CI
+StikDebugIntel.xcodeproj/
