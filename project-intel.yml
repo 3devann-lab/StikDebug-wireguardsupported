@@ -1,0 +1,106 @@
+name: StikDebugIntel
+options:
+  deploymentTarget:
+    iOS: "17.4"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+packages:
+  CodeEditorView:
+    url: https://github.com/mchakravarty/CodeEditorView
+    majorVersion: 0.15.4
+
+settings:
+  base:
+    MARKETING_VERSION: "3.3.0"
+    CURRENT_PROJECT_VERSION: "1"
+    STIKDEBUG_BUNDLE_IDENTIFIER: com.stik.stikdebug
+    SWIFT_VERSION: "5.0"
+    CLANG_ENABLE_MODULES: YES
+    CLANG_ENABLE_OBJC_ARC: YES
+    CLANG_CXX_LANGUAGE_STANDARD: gnu++20
+    GCC_C_LANGUAGE_STANDARD: gnu17
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
+    SUPPORTS_MACCATALYST: NO
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+  configs:
+    Debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG $(inherited)"
+      SWIFT_OPTIMIZATION_LEVEL: "-Onone"
+      GCC_PREPROCESSOR_DEFINITIONS: ["DEBUG=1", "$(inherited)"]
+      DEBUG_INFORMATION_FORMAT: dwarf
+    Release:
+      SWIFT_COMPILATION_MODE: wholemodule
+      DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+
+targets:
+  StikDebug:
+    type: application
+    platform: iOS
+    sources:
+      - path: StikDebug
+        type: syncedFolder
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: CodeEditorView
+        product: CodeEditorView
+      - package: CodeEditorView
+        product: LanguageSupport
+      - target: KeepAliveWidget
+    settings:
+      base:
+        PRODUCT_NAME: StikDebug
+        PRODUCT_BUNDLE_IDENTIFIER: $(STIKDEBUG_BUNDLE_IDENTIFIER)
+        INFOPLIST_FILE: StikDebug/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_ENTITLEMENTS: StikDebug/StikDebug.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: StikDebug
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: NO
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LD_RUNPATH_SEARCH_PATHS: "@executable_path/Frameworks"
+        HEADER_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/StikDebug/idevice", "$(SRCROOT)/Vendor/EMProxy"]
+        LIBRARY_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/StikDebug/idevice", "$(SRCROOT)/Vendor/EMProxy"]
+        SWIFT_INCLUDE_PATHS: "$(inherited) $(SRCROOT)/StikDebug/idevice $(SRCROOT)/Vendor/EMProxy"
+        OTHER_LDFLAGS: ["$(inherited)", "-lidevice_ffi", "-lem_proxy", "-lc++"]
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "StikDebug needs access to devices on your local network so it can connect to the targets you add to the Device Library."
+        INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription: "StikDebug uses location to stay running in the background and maintain your JIT connection."
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "StikDebug uses location to stay running in the background and maintain your JIT connection."
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIStatusBarStyle: UIStatusBarStyleDefault
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown"
+        INFOPLIST_KEY_UISupportsDocumentBrowser: YES
+    scheme: {}
+
+  KeepAliveWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: KeepAliveWidget
+        type: syncedFolder
+        excludes:
+          - Info.plist
+      - path: StikDebug/Support/KeepAliveActivityAttributes.swift
+      - path: StikDebug/Support/KeepAliveControlIntent.swift
+    settings:
+      base:
+        PRODUCT_NAME: KeepAliveWidget
+        PRODUCT_BUNDLE_IDENTIFIER: $(STIKDEBUG_BUNDLE_IDENTIFIER).KeepAliveWidget
+        INFOPLIST_FILE: KeepAliveWidget/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: StikDebug Activity
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) KEEP_ALIVE_WIDGET"
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/Frameworks"

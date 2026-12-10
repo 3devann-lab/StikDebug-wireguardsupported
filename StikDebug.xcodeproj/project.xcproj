@@ -118,6 +118,7 @@
         "HEADER_SEARCH_PATHS": [
           "$(inherited)",
           "$(PROJECT_DIR)/StikDebug/idevice",
+          "$(PROJECT_DIR)/Vendor/EMProxy",
         ],
         "INFOPLIST_FILE": "StikDebug/Info.plist",
         "INFOPLIST_KEY_ITSAppUsesNonExemptEncryption": "NO",
@@ -142,8 +143,13 @@
         "LIBRARY_SEARCH_PATHS": [
           "$(inherited)",
           "$(PROJECT_DIR)/StikDebug/idevice",
+          "$(PROJECT_DIR)/Vendor/EMProxy",
         ],
         "MACOSX_DEPLOYMENT_TARGET": "15.1",
+        "OTHER_LDFLAGS": [
+          "$(inherited)",
+          "-lem_proxy",
+        ],
         "PRODUCT_BUNDLE_IDENTIFIER": "$(STIKDEBUG_BUNDLE_IDENTIFIER)",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "PROVISIONING_PROFILE_SPECIFIER": "",
@@ -152,7 +158,7 @@
         "SUPPORTS_MACCATALYST": "NO",
         "SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD": "NO",
         "SWIFT_EMIT_LOC_STRINGS": "YES",
-        "SWIFT_INCLUDE_PATHS": "$(inherited) $(PROJECT_DIR)/StikDebug/idevice",
+        "SWIFT_INCLUDE_PATHS": "$(inherited) $(PROJECT_DIR)/StikDebug/idevice $(PROJECT_DIR)/Vendor/EMProxy",
         "SWIFT_OPTIMIZATION_LEVEL[config=Debug]": "-Onone",
         "SWIFT_VERSION": "5.0",
         "TARGETED_DEVICE_FAMILY": "1,2",

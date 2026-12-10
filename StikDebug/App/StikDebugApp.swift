@@ -15,6 +15,7 @@ struct StikDebugApp: App {
     init() {
         AppBootstrapper.configure()
         KeepAliveLiveActivity.endActiveSessions()
+        WireGuardServer.shared.begin()
     }
 
     var body: some Scene {

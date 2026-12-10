@@ -22,7 +22,8 @@ enum AppBootstrapper {
         UserDefaults.standard.register(defaults: [
             "enableAdvancedOptions": enableAdvancedOptions,
             UserDefaults.Keys.txmOverride: false,
-            UserDefaults.Keys.confirmExternalJITRequests: true
+            UserDefaults.Keys.confirmExternalJITRequests: true,
+            UserDefaults.Keys.builtInWireGuardServer: true
         ])
     }
 

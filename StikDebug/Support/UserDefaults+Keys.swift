@@ -17,6 +17,7 @@ extension UserDefaults {
         static let defaultScriptNameValue = ""
         static let targetDeviceIP = "TunnelDeviceIP"
         static let hasConnectedThroughLoopbackVPN = "hasConnectedThroughLoopbackVPN"
+        static let builtInWireGuardServer = "builtInWireGuardServer"
         /// Attaches processes with MallocGuardEdges and MallocScribble.
         static let mallocDebug = "enableMallocDebug"
         static let mallocGuardEdges = "enableMallocGuardEdges"

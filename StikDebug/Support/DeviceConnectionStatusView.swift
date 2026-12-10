@@ -56,7 +56,7 @@ struct DeviceConnectionStatusView: View {
                     Button {
                         openLoopbackVPN()
                     } label: {
-                        Text(hasConnectedThroughLoopbackVPN ? "Open sing-box MT" : "Loopback VPN Setup")
+                        Text("Loopback VPN Setup")
                             .font(.subheadline)
                             .foregroundStyle(.tint)
                             .multilineTextAlignment(.leading)
@@ -106,12 +106,6 @@ struct DeviceConnectionStatusView: View {
     }
 
     private func openLoopbackVPN() {
-        guard hasConnectedThroughLoopbackVPN else {
-            isShowingLoopbackVPNSetup = true
-            return
-        }
-        openURL(URL(string: "sing-box://")!) { accepted in
-            if !accepted { isShowingLoopbackVPNSetup = true }
-        }
+        isShowingLoopbackVPNSetup = true
     }
 }

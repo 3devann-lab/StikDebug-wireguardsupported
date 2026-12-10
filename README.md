@@ -54,22 +54,22 @@ StikDebug enables **JIT** for sideloaded apps on iOS 17.4+ without needing a com
 - StikDebug installed (via AltSource, direct .ipa, or self-built)
 - A valid **pairing file** (.plist / .mobiledevicepairing) for your device
 - SideStore / AltStore / similar sideload tool (for app refreshing)
-- [sing-box MT](https://apps.apple.com/app/sing-box-mt/id6785326793) with the [Loopback profile](https://github.com/CelloSerenity/sing-box-MT-loopback/tree/main)
+- [WireGuard](https://apps.apple.com/app/wireguard/id1441195209) with StikDebug's `Loopback.conf` (StikDebug answers the tunnel itself; it's the same tunnel SideStore and SideInstaller use). [sing-box MT](https://apps.apple.com/app/sing-box-mt/id6785326793) with the [Loopback profile](https://github.com/CelloSerenity/sing-box-MT-loopback/tree/main) still works where installed.
 
 ### Steps
 1. **Obtain a pairing file**  
    - Detailed guide: [Pairing File Instructions](PAIRING.md) (or ask in Discord).
 
 2. **Set up VPN**  
-   - In StikDebug, open **Settings → Set Up Loopback VPN** to download sing-box MT and import the profile.
-   - In sing-box MT, select **Loopback** and tap **Play**. Allow iOS to add the VPN configuration if prompted, then return to StikDebug.
+   - In StikDebug, open **Settings → Set Up WireGuard Loopback**, download WireGuard and tap **Share Loopback.conf**, then pick WireGuard and allow the VPN configuration.
+   - In WireGuard, turn on **Loopback** (Wi-Fi required), then return to StikDebug. **Built-in WireGuard Server** in Settings must stay on.
 
 3. **Enable JIT for an app**
    - Launch StikDebug and tap the `Enable JIT` button.
    - Select your sideloaded app from the list in StikDebug.  
 
 **Troubleshooting**  
-- Loopback VPN errors → Check that the **Loopback** profile is selected and running in sing-box MT.
+- Loopback VPN errors → Check that **Loopback** is on in WireGuard and you're on Wi-Fi. If SideStore or SideInstaller was answering the tunnel and got suspended, force-quit it.
 - Heartbeat errors → Ensure that the VPN is on and that you are connected to Wi-Fi. It may be a pairing file issue.
 - Pairing file issues → Replace file with device unlocked & trusted.  
 - Still stuck? Join the [Discord](https://discord.gg/ZnNcrRT3M8) with logs/screenshots.
